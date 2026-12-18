@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zafiro Panel">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0B3A7E">
+<title>Zafiro Panel</title>
+<style>
+:root{--navy:#0B3A7E;--sapphire:#1552B8;--teal:#17708A;--sand:#F4ECDF;--card:#FFFDF8;--ink:#1E2A3A;--muted:#6B5E4B;--line:#E4D8C4;--ok:#1E7B4B;--warn:#B7791F;--bad:#B42318;--idle:#8A8F98}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--sand);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:var(--navy);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-size:18px;margin:0;letter-spacing:.04em}
+h1 span{color:#9CC3FF;font-weight:400}
+.sync{font-size:12px;opacity:.9;margin-top:2px}
+.sync.err{color:#FFD4CF}
+button{font:inherit;cursor:pointer}
+.ghost{background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:8px;padding:6px 10px;font-size:13px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:var(--sand);position:sticky;top:calc(env(safe-area-inset-top) + 58px);z-index:4;border-bottom:1px solid var(--line)}
+nav button{white-space:nowrap;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 12px;font-size:14px}
+nav button.on{background:var(--sapphire);border-color:var(--sapphire);color:#fff}
+nav b{display:inline-block;min-width:20px;margin-left:6px;padding:0 6px;border-radius:999px;background:rgba(0,0,0,.08);font-size:12px;line-height:20px;text-align:center}
+nav button.on b{background:rgba(255,255,255,.25)}
+nav b.hot{background:var(--bad);color:#fff}
+main{padding:12px;max-width:860px;margin:0 auto}
+.note{font-size:12px;color:var(--muted);margin:2px 4px 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.row1{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.time{font-size:20px;font-weight:700}
+.date{font-size:12px;color:var(--muted);margin-left:6px;font-weight:400}
+.pill{font-size:12px;border-radius:999px;padding:2px 10px;color:#fff;background:var(--idle);white-space:nowrap}
+.pill.ok{background:var(--ok)}.pill.warn{background:var(--warn)}.pill.bad{background:var(--bad)}.pill.go{background:var(--teal)}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;border-radius:4px;padding:1px 6px;margin-right:6px;background:#DCE8FB;color:var(--navy)}
+.tag.sal{background:#DDF0EC;color:#0E5A4E}.tag.test{background:#F3E3C0;color:#6B4E12}
+.l{margin-top:6px;font-size:14px}
+.l small{color:var(--muted)}
+.k{color:var(--muted);font-size:12px}
+.alert{border-left:5px solid var(--bad)}
+.alert.w{border-left-color:var(--warn)}
+.empty{padding:28px 8px;text-align:center;color:var(--muted)}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.tot .card{margin:0}
+.big{font-size:20px;font-weight:700}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--idle);margin-right:8px}
+.dot.on{background:var(--ok)}
+#setup{padding:20px 16px;max-width:520px;margin:0 auto}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px}
+input[type=text],input[type=password]{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+.primary{width:100%;margin-top:18px;padding:13px;border:0;border-radius:10px;background:var(--sapphire);color:#fff;font-size:16px}
+.chk{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;margin:4px 4px 10px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 calc(env(safe-area-inset-bottom) + 18px)}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>ZAFIRO <span>PANEL</span></h1>
+    <div><button class="ghost" id="btnRefresh" hidden>Actualizar</button> <button class="ghost" id="btnOut" hidden>Salir</button></div>
+  </div>
+  <div class="sync" id="sync">Solo lectura</div>
+</header>
+<nav id="nav" hidden></nav>
+<main>
+  <section id="setup" hidden>
+    <p>Este panel solo muestra informaci&oacute;n. Escribe la direcci&oacute;n de datos y tu clave una sola vez; se guardan en este dispositivo.</p>
+    <label for="inUrl">Direcci&oacute;n de datos</label>
+    <input type="text" id="inUrl" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://...">
+    <label for="inKey">Clave (20 o m&aacute;s letras y n&uacute;meros)</label>
+    <input type="password" id="inKey" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button class="primary" id="btnSave">Entrar</button>
+    <p class="note" id="setupMsg"></p>
+  </section>
+  <section id="view" hidden></section>
+</main>
+<footer>Horas en hora Canc&uacute;n &middot; se actualiza cada minuto</footer>
+<script>
+(function () {
+  'use strict';
+  var LS_URL = 'zafiroPanelUrl', LS_KEY = 'zafiroPanelKey';
+  var mem = {}; // fallback when storage is not available
+  function lsGet(k) { try { var v = localStorage.getItem(k); return v === null ? (mem[k] || '') : v; } catch (e) { return mem[k] || ''; } }
+  function lsSet(k, v) { mem[k] = v; try { localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { delete mem[k]; try { localStorage.removeItem(k); } catch (e) {} }
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  var data = null, tab = 'hoy', showAll = false, timer = null;
+
+  var ST = { pending_payment: ['Pago pendiente', 'warn'], pending_dispatch: ['Sin conductor', 'bad'], offered: ['Oferta enviada', 'warn'], confirmed: ['Confirmado', 'ok'], driver_arrived: ['Conductor lleg\u00f3', 'go'], in_progress: ['En curso', 'go'], completed: ['Completado', ''], cancelled: ['Cancelado', ''], closed_admin: ['Cerrado', ''] };
+  var DOW = ['Dom', 'Lun', 'Mar', 'Mi\u00e9', 'Jue', 'Vie', 'S\u00e1b'], MES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+  function prettyDate(ymd) { var m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return ''; var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return DOW[d.getUTCDay()] + ' ' + (+m[3]) + ' ' + MES[+m[2] - 1]; }
+  function mins(t) { var m = String(t || '').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?/i); if (!m) return 9999; var h = +m[1]; var ap = (m[3] || '').toUpperCase(); if (ap === 'PM' && h < 12) h += 12; if (ap === 'AM' && h === 12) h = 0; return h * 60 + (+m[2]); }
+  function cunClock(iso) { var ms = Date.parse(iso || ''); if (isNaN(ms)) return ''; var d = new Date(ms - 5 * 3600000); var h = d.getUTCHours(), mi = d.getUTCMinutes(); var ap = h >= 12 ? 'PM' : 'AM'; h = h % 12; if (h === 0) h = 12; return h + ':' + (mi < 10 ? '0' : '') + mi + ' ' + ap; }
+  function place(s) { s = String(s || '').trim(); if (!s) return '-'; if (/airport|aeropuerto/i.test(s)) return 'Aeropuerto Canc\u00fan'; if (s.indexOf(' ') !== -1) return s; return s.split('-').map(function (w) { return w ? w.charAt(0).toUpperCase() + w.slice(1) : ''; }).join(' '); }
+  function money(v, cur) { var n = Number(String(v || '').replace(/[^0-9.]/g, '')); return n ? '$' + n.toLocaleString('en-US') + ' ' + cur : ''; }
+  function num(v) { var n = Number(String(v || '').replace(/[^0-9.]/g, '')); return isNaN(n) ? 0 : n; }
+  function live(r) { return ['cancelled', 'closed_admin'].indexOf(r.status) === -1; }
+  function byTime(a, b) { return (a.date < b.date ? -1 : a.date > b.date ? 1 : mins(a.time) - mins(b.time)); }
+
+  function attention(r) {
+    var out = [];
+    if (!live(r) || r.status === 'completed' || r.date < data.today) return out;
+    if (r.status === 'pending_dispatch') out.push(['bad', 'Sin conductor asignado. Responde al n\u00famero de Zafiro: ASIGNAR ' + r.ref + ' <conductor>']);
+    if (r.status === 'offered') out.push(['warn', 'Oferta sin respuesta' + (r.offerDriver ? ' de ' + r.offerDriver : '') + (r.attempts ? ' (intento ' + r.attempts + ')' : '') + '. Si no contesta, ll\u00e1malo.']);
+    if (r.availAsked && !r.availAnswered) out.push(['bad', 'El conductor no ha confirmado la nueva hora. Ll\u00e1malo.']);
+    if (String(r.delayed).toLowerCase() === 'true' || r.flightStatus === 'delayed') out.push(['warn', 'Vuelo retrasado' + (cunClock(r.est) ? ': llegada estimada ' + cunClock(r.est) + ' (hora Canc\u00fan)' : '')]);
+    if (r.flightStatus === 'cancelled' || r.flightStatus === 'diverted') out.push(['bad', 'Vuelo ' + (r.flightStatus === 'cancelled' ? 'cancelado' : 'desviado') + '. Revisa con el cliente.']);
+    return out;
+  }
+
+  function tripCard(r, withDate) {
+    var st = ST[r.status] || [r.status, ''];
+    var dep = r.type === 'salida';
+    var pay = '';
+    if (r.payStatus === 'paid_full') pay = 'Pagado completo en l\u00ednea' + (money(r.paid, r.currency || 'USD') ? ' (' + money(r.paid, r.currency || 'USD') + ')' : '') + ' \u00b7 conductor no cobra' + (num(r.driverMXN) ? ' \u00b7 tarifa $' + num(r.driverMXN) + ' MXN' : '');
+    else if (r.payStatus === 'deposit_paid') pay = 'Dep\u00f3sito ' + (money(r.paid, r.currency || 'USD') || 'pagado') + ' \u00b7 conductor cobra ' + (money(r.collectUSD, 'USD') || money(r.collectMXN, 'MXN') || '-');
+    else if (r.payStatus) pay = 'Pago: ' + r.payStatus;
+    var fl = r.flight ? 'Vuelo ' + esc(r.flight) + (r.flightStatus ? ' <small>(' + esc(r.flightStatus) + (cunClock(r.est) && !dep ? ', est. ' + cunClock(r.est) : '') + ')</small>' : '') : '<small>Sin n\u00famero de vuelo</small>';
+    var al = attention(r);
+    return '<div class="card' + (al.length ? ' alert' + (al[0][0] === 'warn' ? ' w' : '') : '') + '">' +
+      '<div class="row1"><div><span class="time">' + esc(r.time || '--') + '</span>' + (withDate ? '<span class="date">' + esc(prettyDate(r.date)) + '</span>' : '') + '</div><span class="pill ' + st[1] + '">' + esc(st[0]) + '</span></div>' +
+      '<div class="l"><span class="tag' + (dep ? ' sal' : '') + '">' + (dep ? 'SALIDA' : 'LLEGADA') + '</span>' + (r.liveTest ? '<span class="tag test">PRUEBA</span>' : '') + '<b>' + esc(r.ref) + '</b></div>' +
+      '<div class="l">' + esc(place(r.from)) + ' &rarr; ' + esc(place(r.to)) + '</div>' +
+      '<div class="l">' + fl + '</div>' +
+      '<div class="l">' + esc(r.customer || 'Cliente') + ' <small>(' + esc(r.pax || '?') + ' pax) \u00b7 tel. \u2026' + esc(r.phone4) + (r.channel ? ' \u00b7 ' + esc(r.channel) : '') + '</small></div>' +
+      '<div class="l"><span class="k">Conductor:</span> ' + (r.driver ? esc(r.driver) : '<b style="color:var(--bad)">sin conductor</b>') + '</div>' +
+      (pay ? '<div class="l k">' + esc(pay) + '</div>' : '') +
+      al.map(function (a) { return '<div class="l" style="color:var(--' + (a[0] === 'bad' ? 'bad' : 'warn') + ')">\u26a0 ' + esc(a[1]) + '</div>'; }).join('') +
+      '</div>';
+  }
+
+  function sets() {
+    var rows = data.rows.slice().sort(byTime);
+    var vis = function (r) { return showAll || live(r); };
+    var up = rows.filter(function (r) { return r.date >= data.today && live(r) && r.status !== 'completed'; });
+    return {
+      hoy: rows.filter(function (r) { return r.date === data.today && vis(r); }),
+      man: rows.filter(function (r) { return r.date === data.tomorrow && vis(r); }),
+      ate: up.filter(function (r) { return attention(r).length > 0; }),
+      pagos: rows.filter(function (r) { return live(r) && r.status !== 'pending_payment' && r.date >= data.today; }),
+      up: up
+    };
+  }
+
+  function render() {
+    if (!data) return;
+    var s = sets();
+    var tabs = [['hoy', 'Hoy', s.hoy.filter(live).length], ['man', 'Ma\u00f1ana', s.man.filter(live).length], ['ate', 'Atenci\u00f3n', s.ate.length], ['con', 'Conductores', data.drivers.filter(function (d) { return d.active; }).length], ['pagos', 'Pagos', s.pagos.length]];
+    $('nav').innerHTML = tabs.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '<b class="' + (t[0] === 'ate' && t[2] > 0 ? 'hot' : '') + '">' + t[2] + '</b></button>'; }).join('');
+    var h = '';
+    var chk = '<label class="chk"><input type="checkbox" id="chkAll"' + (showAll ? ' checked' : '') + '> Ver cancelados y cerrados</label>';
+    if (tab === 'hoy' || tab === 'man') {
+      var list = tab === 'hoy' ? s.hoy : s.man;
+      h += '<div class="note">' + esc(prettyDate(tab === 'hoy' ? data.today : data.tomorrow)) + ' \u00b7 hora Canc\u00fan</div>' + chk;
+      h += list.length ? list.map(function (r) { return tripCard(r, false); }).join('') : '<div class="empty">No hay viajes ' + (tab === 'hoy' ? 'hoy' : 'ma\u00f1ana') + '.</div>';
+      if (tab === 'man') { var later = s.up.filter(function (r) { return r.date > data.tomorrow; }); if (later.length) h += '<div class="note" style="margin-top:16px">Pr\u00f3ximos d\u00edas</div>' + later.map(function (r) { return tripCard(r, true); }).join(''); }
+    } else if (tab === 'ate') {
+      h += s.ate.length ? s.ate.map(function (r) { return tripCard(r, true); }).join('') : '<div class="empty">Nada pendiente. Todo en orden.</div>';
+    } else if (tab === 'con') {
+      h += data.drivers.map(function (d) {
+        var mine = s.up.filter(function (r) { return r.driverID === d.id; });
+        var hoy = mine.filter(function (r) { return r.date === data.today; }).length, man = mine.filter(function (r) { return r.date === data.tomorrow; }).length;
+        var nx = mine[0];
+        return '<div class="card"><div class="row1"><div><span class="dot' + (d.active ? ' on' : '') + '"></span><b>' + esc(d.name) + '</b> <small class="k">' + esc(d.id) + '</small></div><span class="pill ' + (d.active ? 'ok' : '') + '">' + (d.active ? 'Activo' : 'Inactivo') + '</span></div>' +
+          '<div class="l k">' + esc(d.desc || d.vehicle || '-') + (d.capacity ? ' \u00b7 ' + esc(d.capacity) + ' pax' : '') + (d.plate ? ' \u00b7 placa ' + esc(d.plate) : '') + '</div>' +
+          '<div class="l">Hoy: <b>' + hoy + '</b> \u00b7 Ma\u00f1ana: <b>' + man + '</b> \u00b7 Pr\u00f3ximos: <b>' + mine.length + '</b></div>' +
+          (nx ? '<div class="l k">Siguiente: ' + esc(prettyDate(nx.date)) + ' ' + esc(nx.time) + ' \u00b7 ' + esc(nx.ref) + ' \u00b7 ' + (nx.type === 'salida' ? 'SALIDA ' + esc(place(nx.from)) : 'LLEGADA ' + esc(nx.flight || '') + ' a ' + esc(place(nx.to))) + '</div>' : '') + '</div>';
+      }).join('') || '<div class="empty">Sin conductores.</div>';
+    } else if (tab === 'pagos') {
+      var paidUSD = 0, paidMXN = 0, colUSD = 0, colMXN = 0, oweMXN = 0;
+      s.pagos.forEach(function (r) { var cur = (r.currency || 'USD').toUpperCase(); if (cur === 'MXN') paidMXN += num(r.paid); else paidUSD += num(r.paid); if (r.payStatus === 'paid_full') oweMXN += num(r.driverMXN); else { colUSD += num(r.collectUSD); colMXN += num(r.collectMXN); } });
+      h += '<div class="note">Viajes de hoy en adelante (sin cancelados)</div><div class="tot">' +
+        '<div class="card"><div class="k">Cobrado en l\u00ednea</div><div class="big">$' + paidUSD.toLocaleString('en-US') + ' USD</div>' + (paidMXN ? '<div class="k">+ $' + paidMXN.toLocaleString('en-US') + ' MXN</div>' : '') + '</div>' +
+        '<div class="card"><div class="k">Conductores cobran al cliente</div><div class="big">$' + colUSD.toLocaleString('en-US') + ' USD</div>' + (colMXN ? '<div class="k">+ $' + colMXN.toLocaleString('en-US') + ' MXN</div>' : '') + '</div>' +
+        '<div class="card"><div class="k">Zafiro paga a conductores</div><div class="big">$' + oweMXN.toLocaleString('en-US') + ' MXN</div><div class="k">viajes pagados completos</div></div></div>';
+      h += s.pagos.length ? s.pagos.map(function (r) {
+        var full = r.payStatus === 'paid_full';
+        return '<div class="card"><div class="row1"><div><b>' + esc(r.ref) + '</b> <span class="date">' + esc(prettyDate(r.date)) + ' ' + esc(r.time) + '</span></div><span class="pill ' + (full ? 'ok' : r.payStatus === 'deposit_paid' ? 'go' : 'warn') + '">' + (full ? 'Pagado completo' : r.payStatus === 'deposit_paid' ? 'Dep\u00f3sito' : esc(r.payStatus || 'sin pago')) + '</span></div>' +
+          '<div class="l">Precio: <b>' + (money(r.priceUSD, 'USD') || money(r.priceMXN, 'MXN') || '-') + '</b> \u00b7 En l\u00ednea: <b>' + (money(r.paid, r.currency || 'USD') || '$0') + '</b></div>' +
+          '<div class="l">' + (full ? 'Conductor no cobra \u00b7 Zafiro le paga ' + (num(r.driverMXN) ? '$' + num(r.driverMXN) + ' MXN' : 'su tarifa') : 'Conductor cobra ' + (money(r.collectUSD, 'USD') || money(r.collectMXN, 'MXN') || '-') + ' en efectivo') + '</div>' +
+          '<div class="l k">' + esc(r.customer || '') + ' \u00b7 ' + (r.driver ? esc(r.driver) : 'sin conductor') + '</div></div>';
+      }).join('') : '<div class="empty">Sin pagos por mostrar.</div>';
+    }
+    $('view').innerHTML = h;
+  }
+
+  function setSync(text, bad) { var el = $('sync'); el.textContent = text; el.className = 'sync' + (bad ? ' err' : ''); }
+
+  function load() {
+    var url = lsGet(LS_URL), key = lsGet(LS_KEY);
+    if (!url || !key) return showSetup('');
+    var sep = url.indexOf('?') === -1 ? '?' : '&';
+    fetch(url + sep + 'k=' + encodeURIComponent(key) + '&t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+      if (r.status === 401) throw new Error('clave');
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (!j || j.ok !== true || !Array.isArray(j.rows)) throw new Error('datos');
+      data = j; data.drivers = Array.isArray(j.drivers) ? j.drivers : [];
+      setSync('Sincronizado ' + cunClock(j.generatedAt) + ' (hora Canc\u00fan)', false);
+      showView(); render();
+    }).catch(function (e) {
+      if (String(e.message) === 'clave') { showSetup('La clave no fue aceptada. Escr\u00edbela de nuevo.'); return; }
+      setSync('Sin conexi\u00f3n con los datos (' + String(e.message).slice(0, 40) + '). Reintentando\u2026', true);
+      if (!data) { showView(); $('view').innerHTML = '<div class="empty">No se pudieron leer los datos. Revisa que el flujo del panel est\u00e9 activo.</div>'; }
+    });
+  }
+
+  function showSetup(msg) {
+    if (timer) { clearInterval(timer); timer = null; }
+    $('setup').hidden = false; $('view').hidden = true; $('nav').hidden = true; $('btnRefresh').hidden = true; $('btnOut').hidden = true;
+    $('inUrl').value = lsGet(LS_URL); $('inKey').value = ''; $('setupMsg').textContent = msg || '';
+    setSync('Solo lectura', false);
+  }
+  function showView() {
+    $('setup').hidden = true; $('view').hidden = false; $('nav').hidden = false; $('btnRefresh').hidden = false; $('btnOut').hidden = false;
+    if (!timer) timer = setInterval(load, 60000);
+  }
+
+  $('btnSave').addEventListener('click', function () {
+    var u = $('inUrl').value.trim(), k = $('inKey').value.trim();
+    if (!/^https:\/\/.+/i.test(u)) { $('setupMsg').textContent = 'La direcci\u00f3n debe empezar con https://'; return; }
+    if (!/^[A-Za-z0-9_-]{20,80}$/.test(k)) { $('setupMsg').textContent = 'La clave debe tener 20 o m\u00e1s letras y n\u00fameros, sin espacios ni s\u00edmbolos.'; return; }
+    lsSet(LS_URL, u); lsSet(LS_KEY, k); $('setupMsg').textContent = 'Conectando\u2026'; load();
+  });
+  $('btnRefresh').addEventListener('click', load);
+  $('btnOut').addEventListener('click', function () { lsDel(LS_KEY); data = null; showSetup('Clave borrada de este dispositivo.'); });
+  $('nav').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; tab = b.getAttribute('data-t'); render(); window.scrollTo(0, 0); });
+  $('view').addEventListener('change', function (e) { if (e.target && e.target.id === 'chkAll') { showAll = e.target.checked; render(); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && lsGet(LS_KEY)) load(); });
+
+  load();
+})();
+</script>
+</body>
+</html>
