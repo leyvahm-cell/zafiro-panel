@@ -76,7 +76,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 calc(e
   </section>
   <section id="view" hidden></section>
 </main>
-<footer>Horas en hora Canc&uacute;n &middot; se actualiza cada minuto</footer>
+<footer>Horas en hora Canc&uacute;n &middot; se actualiza cada 5 minutos mientras est&aacute; en pantalla</footer>
 <script>
 (function () {
   'use strict';
@@ -112,6 +112,36 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 calc(e
     return out;
   }
 
+  // Flight status in plain Spanish, from the last check the flight monitor saved for this reservation.
+  function flightLine(r, dep) {
+    if (!r.flight) return '<small>Sin n\u00famero de vuelo</small>';
+    var fs = String(r.flightStatus || '').toLowerCase();
+    var est = cunClock(r.est), act = cunClock(r.flightActual), sch = cunClock(r.flightSched);
+    var label = 'Sin revisar todav\u00eda', cls = '', extra = '';
+    if (!dep) {
+      var m = String(r.date || '').match(/^(\d{4})-(\d{2})-(\d{2})/); var bookedMs = NaN;
+      if (m && mins(r.time) !== 9999) bookedMs = Date.UTC(+m[1], +m[2] - 1, +m[3], 0, mins(r.time)) + 5 * 3600000;
+      var estMs = Date.parse(r.est || ''); var diff = (!isNaN(bookedMs) && !isNaN(estMs)) ? Math.round((estMs - bookedMs) / 60000) : 0;
+      var late = diff >= 15 || String(r.delayed).toLowerCase() === 'true';
+      if (fs === 'landed' || fs === 'landed_assumed') { label = 'En el gate' + (act || est ? ' ' + (act || est) : ''); cls = 'ok'; }
+      else if (fs === 'arriving') { label = 'Aterriz\u00f3, rodando al gate'; cls = 'go'; if (est) extra = 'gate estimado ' + est; }
+      else if (fs === 'active') { label = late ? 'En vuelo, retrasado' : 'En vuelo'; cls = late ? 'warn' : 'go'; if (est) extra = 'llega al gate ' + est; }
+      else if (fs === 'cancelled') { label = 'Cancelado'; cls = 'bad'; }
+      else if (fs === 'diverted') { label = 'Desviado'; cls = 'bad'; }
+      else if (fs === 'not_found' || fs === 'wrong_dest') { label = 'Vuelo no encontrado'; cls = 'warn'; }
+      else if (fs === 'scheduled' || fs === 'delayed') { label = late ? 'Retrasado' : 'A tiempo'; cls = late ? 'warn' : 'ok'; if (est || sch) extra = 'llega al gate ' + (est || sch); }
+      if (extra && diff >= 15) extra += ' (+' + diff + ' min)'; else if (extra && diff <= -10) extra += ' (' + (-diff) + ' min antes)';
+    } else {
+      if (fs === 'departed') { label = 'Ya despeg\u00f3'; cls = 'ok'; }
+      else if (fs === 'cancelled') { label = 'Cancelado'; cls = 'bad'; }
+      else if (fs.indexOf('delay') !== -1) { label = 'Salida retrasada'; cls = 'warn'; if (est) extra = 'sale ' + est; }
+      else if (fs.indexOf('dep') === 0 || fs === 'scheduled') { label = 'Salida a tiempo'; cls = 'ok'; if (est || sch) extra = 'sale ' + (est || sch); }
+    }
+    var chk = cunClock(r.flightChecked);
+    if (chk) { var cd = new Date(Date.parse(r.flightChecked) - 5 * 3600000), nd = new Date(Date.now() - 5 * 3600000); if (cd.getUTCDate() !== nd.getUTCDate() || cd.getUTCMonth() !== nd.getUTCMonth()) chk = cd.getUTCDate() + ' ' + ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][cd.getUTCMonth()] + ' ' + chk; }
+    return 'Vuelo <b>' + esc(r.flight) + '</b> <span class="pill ' + cls + '">' + esc(label) + '</span>' + (extra ? ' <small>' + esc(extra) + '</small>' : '') + (chk ? '<br><small>revisado ' + esc(chk) + '</small>' : '');
+  }
+
   function tripCard(r, withDate) {
     var st = ST[r.status] || [r.status, ''];
     var dep = r.type === 'salida';
@@ -119,7 +149,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 calc(e
     if (r.payStatus === 'paid_full') pay = 'Pagado completo en l\u00ednea' + (money(r.paid, r.currency || 'USD') ? ' (' + money(r.paid, r.currency || 'USD') + ')' : '') + ' \u00b7 conductor no cobra' + (num(r.driverMXN) ? ' \u00b7 tarifa $' + num(r.driverMXN) + ' MXN' : '');
     else if (r.payStatus === 'deposit_paid') pay = 'Dep\u00f3sito ' + (money(r.paid, r.currency || 'USD') || 'pagado') + ' \u00b7 conductor cobra ' + (money(r.collectUSD, 'USD') || money(r.collectMXN, 'MXN') || '-');
     else if (r.payStatus) pay = 'Pago: ' + r.payStatus;
-    var fl = r.flight ? 'Vuelo ' + esc(r.flight) + (r.flightStatus ? ' <small>(' + esc(r.flightStatus) + (cunClock(r.est) && !dep ? ', est. ' + cunClock(r.est) : '') + ')</small>' : '') : '<small>Sin n\u00famero de vuelo</small>';
+    var fl = flightLine(r, dep);
     var al = attention(r);
     return '<div class="card' + (al.length ? ' alert' + (al[0][0] === 'warn' ? ' w' : '') : '') + '">' +
       '<div class="row1"><div><span class="time">' + esc(r.time || '--') + '</span>' + (withDate ? '<span class="date">' + esc(prettyDate(r.date)) + '</span>' : '') + '</div><span class="pill ' + st[1] + '">' + esc(st[0]) + '</span></div>' +
@@ -190,9 +220,14 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 calc(e
 
   function setSync(text, bad) { var el = $('sync'); el.textContent = text; el.className = 'sync' + (bad ? ' err' : ''); }
 
-  function load() {
+  // Each load is one run on the data side, so loads are spaced out: every 5 minutes while the page is on screen,
+  // never while it is hidden, and at most one per minute (the Actualizar button included).
+  var lastLoad = 0, REFRESH_MS = 5 * 60000, MIN_GAP_MS = 60000;
+  function load(force) {
     var url = lsGet(LS_URL), key = lsGet(LS_KEY);
     if (!url || !key) return showSetup('');
+    if (force !== true && Date.now() - lastLoad < MIN_GAP_MS) return;
+    lastLoad = Date.now();
     var sep = url.indexOf('?') === -1 ? '?' : '&';
     fetch(url + sep + 'k=' + encodeURIComponent(key) + '&t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
       if (r.status === 401) throw new Error('clave');
@@ -218,16 +253,16 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 calc(e
   }
   function showView() {
     $('setup').hidden = true; $('view').hidden = false; $('nav').hidden = false; $('btnRefresh').hidden = false; $('btnOut').hidden = false;
-    if (!timer) timer = setInterval(load, 60000);
+    if (!timer) timer = setInterval(function () { if (!document.hidden) load(); }, REFRESH_MS);
   }
 
   $('btnSave').addEventListener('click', function () {
     var u = $('inUrl').value.trim(), k = $('inKey').value.trim();
     if (!/^https:\/\/.+/i.test(u)) { $('setupMsg').textContent = 'La direcci\u00f3n debe empezar con https://'; return; }
     if (!/^[A-Za-z0-9_-]{20,80}$/.test(k)) { $('setupMsg').textContent = 'La clave debe tener 20 o m\u00e1s letras y n\u00fameros, sin espacios ni s\u00edmbolos.'; return; }
-    lsSet(LS_URL, u); lsSet(LS_KEY, k); $('setupMsg').textContent = 'Conectando\u2026'; load();
+    lsSet(LS_URL, u); lsSet(LS_KEY, k); $('setupMsg').textContent = 'Conectando\u2026'; load(true);
   });
-  $('btnRefresh').addEventListener('click', load);
+  $('btnRefresh').addEventListener('click', function () { if (Date.now() - lastLoad < MIN_GAP_MS) { setSync('Ya est\u00e1 al d\u00eda (se puede actualizar una vez por minuto)', false); return; } load(); });
   $('btnOut').addEventListener('click', function () { lsDel(LS_KEY); data = null; showSetup('Clave borrada de este dispositivo.'); });
   $('nav').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; tab = b.getAttribute('data-t'); render(); window.scrollTo(0, 0); });
   $('view').addEventListener('change', function (e) { if (e.target && e.target.id === 'chkAll') { showAll = e.target.checked; render(); } });
