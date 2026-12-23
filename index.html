@@ -176,10 +176,46 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 calc(e
     };
   }
 
+  // Marketing numbers. Rows come from the Marketing tab of the sheet: one per source and day.
+  // A hand-written total (key ending in |manual) counts only while that source has no daily rows.
+  function adRows(src) {
+    var all = (data.marketing || []).filter(function (m) { return m.source === src; });
+    var daily = all.filter(function (m) { return /^\d{4}-\d{2}-\d{2}$/.test(m.date); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    return daily.length ? { rows: daily, manual: false } : { rows: all, manual: all.length > 0 };
+  }
+  function adSum(src) {
+    var g = adRows(src), t = { shown: 0, clicks: 0, spend: 0, conv: 0, at: '', manual: g.manual, any: g.rows.length > 0, days: g.manual ? [] : g.rows };
+    g.rows.forEach(function (m) { t.shown += num(m.impressions); t.clicks += num(m.clicks); t.spend += num(m.spend); t.conv += num(m.conversions); if (String(m.updatedAt) > t.at) t.at = String(m.updatedAt); });
+    return t;
+  }
+  function usd(n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function adStamp(t) {
+    var ms = Date.parse(t.at); if (isNaN(ms)) return '';
+    return '<div class="k">Actualizado ' + esc(prettyDate(new Date(ms - 5 * 3600000).toISOString())) + ' ' + esc(cunClock(t.at)) + (t.manual ? ' \u00b7 total anotado a mano' : '') + '</div>';
+  }
+  function adsView() {
+    var c = adSum('chatgpt'), g = adSum('google'), h = '<div class="note">Desde el 21 de diciembre de 2026</div>';
+    h += '<div class="card"><div class="row1"><b>Anuncio en ChatGPT</b></div>';
+    if (c.any) {
+      h += '<div class="big">' + c.clicks.toLocaleString('en-US') + (c.clicks === 1 ? ' clic' : ' clics') + '</div>' +
+        '<div class="l">Mostrado <b>' + c.shown.toLocaleString('en-US') + '</b> veces</div>' +
+        '<div class="l">Gastado <b>' + usd(c.spend) + ' USD</b>' + (c.clicks ? ' \u00b7 ' + usd(c.spend / c.clicks) + ' por clic' : '') + '</div>' +
+        '<div class="l">Reservas pagadas por el anuncio: <b>' + c.conv + '</b></div>' + adStamp(c);
+    } else h += '<div class="l k">Sin datos todav\u00eda.</div>';
+    h += '</div><div class="card"><div class="row1"><b>B\u00fasqueda en Google</b></div>';
+    if (g.any) h += '<div class="big">' + g.clicks.toLocaleString('en-US') + (g.clicks === 1 ? ' clic' : ' clics') + '</div><div class="l">Mostrado <b>' + g.shown.toLocaleString('en-US') + '</b> veces</div>' + adStamp(g);
+    else h += '<div class="l k">Sin datos todav\u00eda.</div>';
+    h += '</div>';
+    if (c.days.length) h += '<div class="note" style="margin-top:16px">ChatGPT por d\u00eda</div>' + c.days.slice(0, 14).map(function (m) {
+      return '<div class="card"><div class="row1"><b>' + esc(prettyDate(m.date)) + '</b><span class="pill go">' + num(m.clicks) + (num(m.clicks) === 1 ? ' clic' : ' clics') + '</span></div><div class="l k">' + num(m.impressions).toLocaleString('en-US') + ' veces mostrado \u00b7 ' + usd(num(m.spend)) + ' USD' + (num(m.conversions) ? ' \u00b7 ' + num(m.conversions) + (num(m.conversions) === 1 ? ' reserva' : ' reservas') : '') + '</div></div>';
+    }).join('');
+    return h;
+  }
+
   function render() {
     if (!data) return;
     var s = sets();
-    var tabs = [['hoy', 'Hoy', s.hoy.filter(live).length], ['man', 'Ma\u00f1ana', s.man.filter(live).length], ['ate', 'Atenci\u00f3n', s.ate.length], ['con', 'Conductores', data.drivers.filter(function (d) { return d.active; }).length], ['pagos', 'Pagos', s.pagos.length]];
+    var tabs = [['hoy', 'Hoy', s.hoy.filter(live).length], ['man', 'Ma\u00f1ana', s.man.filter(live).length], ['ate', 'Atenci\u00f3n', s.ate.length], ['con', 'Conductores', data.drivers.filter(function (d) { return d.active; }).length], ['pagos', 'Pagos', s.pagos.length], ['ads', 'Anuncios', adSum('chatgpt').clicks]];
     $('nav').innerHTML = tabs.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '<b class="' + (t[0] === 'ate' && t[2] > 0 ? 'hot' : '') + '">' + t[2] + '</b></button>'; }).join('');
     var h = '';
     var chk = '<label class="chk"><input type="checkbox" id="chkAll"' + (showAll ? ' checked' : '') + '> Ver cancelados y cerrados</label>';
@@ -214,6 +250,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 calc(e
           '<div class="l">' + (full ? 'Conductor no cobra \u00b7 Zafiro le paga ' + (num(r.driverMXN) ? '$' + num(r.driverMXN) + ' MXN' : 'su tarifa') : 'Conductor cobra ' + (money(r.collectUSD, 'USD') || money(r.collectMXN, 'MXN') || '-') + ' en efectivo') + '</div>' +
           '<div class="l k">' + esc(r.customer || '') + ' \u00b7 ' + (r.driver ? esc(r.driver) : 'sin conductor') + '</div></div>';
       }).join('') : '<div class="empty">Sin pagos por mostrar.</div>';
+    } else if (tab === 'ads') {
+      h += adsView();
     }
     $('view').innerHTML = h;
   }
