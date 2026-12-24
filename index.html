@@ -193,6 +193,21 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 calc(e
     var ms = Date.parse(t.at); if (isNaN(ms)) return '';
     return '<div class="k">Actualizado ' + esc(prettyDate(new Date(ms - 5 * 3600000).toISOString())) + ' ' + esc(cunClock(t.at)) + (t.manual ? ' \u00b7 total anotado a mano' : '') + '</div>';
   }
+  // How far visitors get on the site (Visits tab, one count per visit).
+  var SRC_NAMES = { 'chatgpt/roundtrip161': 'Anuncio Playa redondo $161', 'chatgpt/oneway91': 'Anuncio Playa sencillo $91', 'chatgpt/roundtrip79': 'Anuncio Canc\u00fan redondo $79', 'direct': 'Directo o sin dato' };
+  function funnelView() {
+    var f = data.funnel; if (!f || !f.total) return '';
+    var t = f.total, base = num(t.visit), h = '<div class="note" style="margin-top:16px">Visitas a la p\u00e1gina' + (f.from ? ' desde el ' + esc(prettyDate(f.from)) : '') + '</div>';
+    if (!base) return h + '<div class="card"><div class="l k">Sin visitas contadas todav\u00eda.</div></div>';
+    var line = function (label, n) { var w = Math.min(100, Math.round(num(n) / base * 100)); return '<div class="l" style="display:flex;justify-content:space-between;margin-top:9px"><span>' + label + '</span><b>' + num(n).toLocaleString('en-US') + '</b></div><div style="height:6px;border-radius:3px;background:var(--line,#E5DAC5);margin-top:4px"><div style="height:6px;border-radius:3px;background:#17708A;width:' + w + '%"></div></div>'; };
+    h += '<div class="card"><div class="row1"><b>Hasta d\u00f3nde llegan</b></div>' +
+      line('Entraron a la p\u00e1gina', t.visit) + line('Vieron precio', t.price) + line('Abrieron la reserva', t.checkout) + line('Eligieron fecha', t.date) + line('Llegaron al pago', t.pay) + line('Pagaron', t.paid) +
+      '<div class="l" style="margin-top:12px">Tocaron WhatsApp: <b>' + num(t.whatsapp) + '</b> \u00b7 Tocaron llamar: <b>' + num(t.call) + '</b></div>' +
+      '<div class="l">No encontraron su hotel: <b>' + num(t.nohotel) + '</b></div></div>';
+    if (f.missing && f.missing.length) h += '<div class="card"><div class="row1"><b>Hoteles que buscaron y no est\u00e1n</b></div>' + f.missing.map(function (m) { return '<div class="l">' + esc(m.name) + (num(m.times) > 1 ? ' (' + num(m.times) + ')' : '') + '</div>'; }).join('') + '</div>';
+    if (f.sources && f.sources.length) h += '<div class="note" style="margin-top:16px">De d\u00f3nde vienen</div>' + f.sources.map(function (s) { return '<div class="card"><div class="row1"><b>' + esc(SRC_NAMES[s.source] || s.source) + '</b><span class="pill go">' + num(s.visit) + (num(s.visit) === 1 ? ' visita' : ' visitas') + '</span></div><div class="l k">Precio ' + num(s.price) + ' \u00b7 WhatsApp ' + num(s.whatsapp) + ' \u00b7 Reserva ' + num(s.checkout) + ' \u00b7 Pago ' + num(s.pay) + ' \u00b7 Pagaron ' + num(s.paid) + '</div></div>'; }).join('');
+    return h;
+  }
   function adsView() {
     var c = adSum('chatgpt'), g = adSum('google'), h = '<div class="note">Desde el 21 de diciembre de 2026</div>';
     h += '<div class="card"><div class="row1"><b>Anuncio en ChatGPT</b></div>';
@@ -206,6 +221,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 calc(e
     if (g.any) h += '<div class="big">' + g.clicks.toLocaleString('en-US') + (g.clicks === 1 ? ' clic' : ' clics') + '</div><div class="l">Mostrado <b>' + g.shown.toLocaleString('en-US') + '</b> veces</div>' + adStamp(g);
     else h += '<div class="l k">Sin datos todav\u00eda.</div>';
     h += '</div>';
+    h += funnelView();
     if (c.days.length) h += '<div class="note" style="margin-top:16px">ChatGPT por d\u00eda</div>' + c.days.slice(0, 14).map(function (m) {
       return '<div class="card"><div class="row1"><b>' + esc(prettyDate(m.date)) + '</b><span class="pill go">' + num(m.clicks) + (num(m.clicks) === 1 ? ' clic' : ' clics') + '</span></div><div class="l k">' + num(m.impressions).toLocaleString('en-US') + ' veces mostrado \u00b7 ' + usd(num(m.spend)) + ' USD' + (num(m.conversions) ? ' \u00b7 ' + num(m.conversions) + (num(m.conversions) === 1 ? ' reserva' : ' reservas') : '') + '</div></div>';
     }).join('');
